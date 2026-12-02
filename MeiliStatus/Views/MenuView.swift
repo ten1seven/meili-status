@@ -284,6 +284,7 @@ struct StatusDot: View {
 /// Month-to-date estimated cost across all projects, with a straight-line projection.
 struct CostSection: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -311,6 +312,24 @@ struct CostSection: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .cardPanel(cornerRadius: 16, padding: 16)
+                }
+
+                // Without a budget or included searches there's nothing to measure against, so no gauge or alerts.
+                if model.primaryMetric == nil {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: "bell.slash").foregroundStyle(CardTheme.warning)
+                        Text("No monthly budget, so this account has no gauge or limit alerts.")
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 4)
+                        Button("Set Budget…") {
+                            NSApp.activate(ignoringOtherApps: true)
+                            openSettings()
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(GaugeStyle.brand)
+                    }
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(CardTheme.secondary)
                 }
 
                 if model.activeProjects.count > 1 {
@@ -342,7 +361,8 @@ struct CostSection: View {
 
     private var projectionLine: String? {
         guard let projected = model.projectedCost else { return nil }
-        return "On pace for about \(Formatting.currency(projected, code: model.currency)) by \(Formatting.shortDate(model.month.end.addingTimeInterval(-1))). Estimate from Meilisearch; your invoice is final."
+        let pace = "On pace for about \(Formatting.currency(projected, code: model.currency)) by \(Formatting.shortDate(model.month.end.addingTimeInterval(-1)))."
+        return [pace, model.projectionBasis, "Estimate from Meilisearch; your invoice is final."].compactMap { $0 }.joined(separator: " ")
     }
 
     private func quantityLabel(_ item: ProjectCost.Item) -> String? { Formatting.quantity(item) }
@@ -356,24 +376,8 @@ struct UsageSection: View {
         VStack(alignment: .leading, spacing: 12) {
             CardLabel("Usage this month")
             if let usage = model.usage {
-                let allowance = model.selectedProject?.includedAllowance
-                HStack(spacing: 10) {
-                    StatTile(title: "Searches", value: Formatting.count(usage.totalSearches),
-                             detail: allowance.map { "of \(Formatting.count($0.searches)) included" } ?? "month to date",
-                             bar: allowance.map { (usage.totalSearches / $0.searches, GaugeStyle.color(for: usage.totalSearches / $0.searches)) })
-                    StatTile(title: "Documents", value: usage.latestDocuments.map(Formatting.count) ?? "–",
-                             detail: allowance.map { "of \(Formatting.count($0.documents)) included" } ?? "latest count",
-                             bar: allowance.flatMap { a in usage.latestDocuments.map { ($0 / a.documents, GaugeStyle.color(for: $0 / a.documents)) } })
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 10) {
-                    StatTile(title: "Bandwidth", value: Formatting.bytes(usage.totalBandwidthBytes), detail: "outbound")
-                    StatTile(title: "Storage", value: usage.latestStorageGb.map { String(format: "%.1f GB", $0) } ?? "–", detail: "provisioned")
-                    if usage.totalChatTokens > 0 {
-                        StatTile(title: "Chat", value: Formatting.count(usage.totalChatTokens), detail: "tokens")
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
+                UsageTiles(usage: usage, project: model.selectedProject, cost: model.selectedCost,
+                           daysInMonth: daysInMonth, currency: model.currency)
                 DailyChart(values: dailySearches(usage), daysInMonth: daysInMonth, accent: GaugeStyle.brand, label: "Searches per day (UTC)", monthStart: model.month.start,
                            reference: model.selectedProject?.includedAllowance.map { $0.searches / Double(daysInMonth) })
             } else if let error = model.usageError {

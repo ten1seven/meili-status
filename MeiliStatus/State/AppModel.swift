@@ -308,7 +308,7 @@ final class AppModel {
             return GaugeMetric(kind: .budget, fraction: cost / budget, caption: "of monthly budget",
                                usedLabel: Formatting.currency(cost, code: code),
                                limitLabel: "of \(Formatting.currency(budget, code: code))",
-                               projectedFraction: cost / budget / elapsed)
+                               projectedFraction: (projectedCost(of: workspace) ?? cost / elapsed) / budget)
         }
         guard let project = selectedProject(in: workspace), let allowance = project.includedAllowance else { return nil }
         let isActive = workspace.id == activeWorkspace?.id && project.id == selectedProject?.id
@@ -398,7 +398,20 @@ final class AppModel {
     }
 
     /// Straight-line projection of the month-to-date cost to the end of the month.
-    var projectedCost: Double? { accountCost.map { $0 / monthElapsedFraction } }
+    var projectedCost: Double? { activeWorkspace.flatMap(projectedCost(of:)) }
+
+    /// Month-end estimate for a workspace, projecting each project the way its plan bills.
+    func projectedCost(of workspace: Workspace) -> Double? {
+        guard let data = accountData[workspace.accountId], !data.costs.isEmpty else { return nil }
+        let month = self.month
+        return projects(in: workspace).reduce(0) { sum, project in
+            guard let cost = data.costs[project.id.value] else { return sum }
+            return sum + Projection.monthEnd(project, cost: cost, month: month)
+        }
+    }
+
+    /// How the active workspace's projection was made, for plans that bill by the hour.
+    var projectionBasis: String? { Projection.basis(activeProjects, costs: costs, code: currency) }
 
     var selectedCost: ProjectCost? { selectedProject.flatMap { costs[$0.id.value] } }
 

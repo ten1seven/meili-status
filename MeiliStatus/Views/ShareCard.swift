@@ -19,7 +19,8 @@ struct ShareCard: View {
                             .font(.system(size: 40, weight: .bold, design: .rounded))
                             .monospacedDigit()
                         if let projected = report.projectedCost {
-                            Text("On pace for about \(Formatting.currency(projected, code: code)) by month end.")
+                            let basis = Projection.basis(report.projects, costs: report.costs, code: code)
+                            Text("On pace for about \(Formatting.currency(projected, code: code)) by month end.\(basis.map { " \($0)" } ?? "")")
                                 .font(.system(size: 12)).foregroundStyle(CardTheme.secondary)
                         }
                     }
@@ -52,22 +53,8 @@ struct ShareCard: View {
                 VStack(alignment: .leading, spacing: 12) {
                     CardLabel(report.projects.count > 1 ? "Usage · \(report.project?.name ?? "")" : "Usage")
                     let allowance = report.allowance
-                    HStack(spacing: 10) {
-                        StatTile(title: "Searches", value: Formatting.count(usage.totalSearches),
-                                 detail: allowance.map { "of \(Formatting.count($0.searches)) included" } ?? "this month",
-                                 bar: allowance.map { (usage.totalSearches / $0.searches, GaugeStyle.color(for: usage.totalSearches / $0.searches)) })
-                        StatTile(title: "Documents", value: usage.latestDocuments.map(Formatting.count) ?? "–",
-                                 detail: allowance.map { "of \(Formatting.count($0.documents)) included" } ?? "latest count",
-                                 bar: allowance.flatMap { a in usage.latestDocuments.map { ($0 / a.documents, GaugeStyle.color(for: $0 / a.documents)) } })
-                        // Left out when Meilisearch reports nothing for them, rather than showing "Zero KB" or a dash.
-                        if usage.totalBandwidthBytes > 0 {
-                            StatTile(title: "Bandwidth", value: Formatting.bytes(usage.totalBandwidthBytes), detail: "outbound")
-                        }
-                        if let storage = usage.latestStorageGb, storage > 0 {
-                            StatTile(title: "Storage", value: String(format: "%.1f GB", storage), detail: "provisioned")
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
+                    UsageTiles(usage: usage, project: report.project, cost: report.projectCost,
+                               daysInMonth: report.daysInMonth, currency: report.currency, hidesEmpty: true)
                     DailyChart(values: report.dailySearches, daysInMonth: report.daysInMonth, accent: GaugeStyle.brand,
                                label: "Searches per day (UTC)", monthStart: report.monthStart,
                                reference: allowance.map { $0.searches / Double(report.daysInMonth) }, showsLocalNote: false)

@@ -59,7 +59,8 @@ enum Formatting {
     }
 
     static func bytes(_ value: Double) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(value), countStyle: .binary)
+        // Decimal units (1 GB = 1,000 MB), matching how Meilisearch bills bandwidth and how Finder shows sizes.
+        ByteCountFormatter.string(fromByteCount: Int64(value), countStyle: .decimal)
     }
 
     static func percent(_ fraction: Double) -> String {
@@ -89,6 +90,12 @@ enum Formatting {
     /// Billed quantity of a cost line, e.g. "93.3K searches"; nil for the flat monthly fee.
     static func quantity(_ item: ProjectCost.Item) -> String? {
         guard let quantity = item.quantity?.value else { return nil }
+        // Bandwidth is billed in MB; show it the way the Bandwidth tile does.
+        switch item.unit?.lowercased() {
+        case "mb": return bytes(quantity * 1_000_000)
+        case "gb": return bytes(quantity * 1_000_000_000)
+        default: break
+        }
         let unit: String
         switch item.unit {
         case "hour": unit = "hr"

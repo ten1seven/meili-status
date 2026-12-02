@@ -31,8 +31,12 @@ struct ShareReport {
     }
 
     var projectedCost: Double? {
-        guard !isComplete, let totalCost else { return nil }
-        return totalCost / elapsedFraction
+        guard !isComplete, !costs.isEmpty else { return nil }
+        let month = (start: monthStart, end: monthEnd)
+        return projects.reduce(0) { sum, project in
+            guard let cost = costs[project.id.value] else { return sum }
+            return sum + Projection.monthEnd(project, cost: cost, month: month, now: generatedAt)
+        }
     }
 
     /// "December 2026"

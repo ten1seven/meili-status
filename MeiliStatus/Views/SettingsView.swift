@@ -57,7 +57,7 @@ struct SettingsView: View {
 
             Section(model.activeWorkspace.map { "Budget · \($0.title)" } ?? "Menu bar gauge") {
                 TextField("Monthly budget", value: $model.monthlyBudget, format: .currency(code: model.currency))
-                Text("Budgets are saved per account (or team), so each client can have its own. The gauge tracks the selected one's estimated monthly cost against it. Set to 0 to track included searches on the Build plan instead.")
+                Text("Budgets are saved per account (or team), so each client can have its own. The gauge tracks the selected one's estimated monthly cost against it. Set to 0 to track included searches on the Build plan instead. Resource-based plans have no included amounts, so they need a budget for the gauge and alerts.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Toggle("Show percentage next to the gauge", isOn: $model.showPercentInMenuBar)
             }
