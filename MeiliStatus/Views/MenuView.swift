@@ -284,7 +284,6 @@ struct StatusDot: View {
 /// Month-to-date estimated cost across all projects, with a straight-line projection.
 struct CostSection: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -312,24 +311,6 @@ struct CostSection: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .cardPanel(cornerRadius: 16, padding: 16)
-                }
-
-                // Without a budget or included searches there's nothing to measure against, so no gauge or alerts.
-                if model.primaryMetric == nil {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: "bell.slash").foregroundStyle(CardTheme.warning)
-                        Text("No monthly budget, so this account has no gauge or limit alerts.")
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 4)
-                        Button("Set Budget…") {
-                            NSApp.activate(ignoringOtherApps: true)
-                            openSettings()
-                        }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(GaugeStyle.brand)
-                    }
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(CardTheme.secondary)
                 }
 
                 if model.activeProjects.count > 1 {
@@ -533,7 +514,7 @@ struct OtherWorkspacesStrip: View {
 
     private func help(for summary: WorkspaceSummary) -> String {
         if summary.signedOut { return "Signed out. Sign in again from Settings." }
-        guard let metric = summary.metric else { return "No budget set, so there's no gauge. Switch to it and set one in Settings." }
+        guard let metric = summary.metric else { return "No limit to measure against. Click to switch." }
         var text = "\(metric.usedLabel) \(metric.limitLabel) (\(metric.caption))"
         if let projected = metric.projectedFraction { text += ". Projected \(Formatting.percent(projected)) by month end" }
         if let label = summary.risk.label { text += ". \(label)" }
