@@ -179,6 +179,8 @@ struct DailyChart: View {
     var unit: String = "searches"
     /// A dashed line at this value, e.g. the plan's included searches spread evenly over the month.
     var reference: Double? = nil
+    /// What the dashed line is, for its legend and the hover text.
+    var referenceLabel = "limit pace"
     /// The "your time" note. Off for exported images, whose viewers may be in another time zone.
     var showsLocalNote = true
     /// Snapshots only: draw as if this day were hovered.
@@ -189,6 +191,14 @@ struct DailyChart: View {
     @State private var width: CGFloat = 0
 
     private static let gap: CGFloat = 2
+
+    /// The dashed line, when it fits: one far above every bar would squash them flat, so it's left off
+    /// (callers say what it was elsewhere, as the traffic trend line does).
+    private var drawnReference: Double? {
+        guard let reference, reference > 0 else { return nil }
+        let peak = values.compactMap { $0 }.max() ?? 0
+        return peak > 0 && reference > peak * 2 ? nil : reference
+    }
     private var slots: Int { max(daysInMonth, values.count) }
 
     private func slot(at x: CGFloat) -> Int? {
@@ -205,7 +215,7 @@ struct DailyChart: View {
                 let gap = Self.gap
                 let barWidth = max(1, (size.width - gap * CGFloat(slots - 1)) / CGFloat(slots))
                 // Leave headroom so the reference line and its label stay inside the chart.
-                let top = max(known.max() ?? 0, (reference ?? 0) * 1.15, 1)
+                let top = max(known.max() ?? 0, (drawnReference ?? 0) * 1.15, 1)
                 for slot in 0..<slots {
                     let x = CGFloat(slot) * (barWidth + gap)
                     let isHovered = slot == hovered
@@ -223,7 +233,7 @@ struct DailyChart: View {
                                      with: .color(.white.opacity(isHovered ? 0.25 : 0.1)))
                     }
                 }
-                if let reference, reference > 0 {
+                if let reference = drawnReference {
                     let y = (size.height - size.height * CGFloat(reference / top)).rounded() + 0.5
                     var line = Path()
                     line.move(to: CGPoint(x: 0, y: y))
@@ -260,7 +270,8 @@ struct DailyChart: View {
             .foregroundStyle(CardTheme.tertiary)
 
             // Legend for the dashed line, and which local hours each UTC bar covers.
-            let legend = hovered == nil ? reference.flatMap { $0 > 0 ? $0 : nil } : nil
+            // Only a line that's actually drawn gets a legend.
+            let legend = hovered == nil ? drawnReference : nil
             if legend != nil || localNote != nil {
                 HStack(spacing: 6) {
                     if let legend {
@@ -270,7 +281,7 @@ struct DailyChart: View {
                         }
                         .stroke(.white.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                         .frame(width: 14, height: 1)
-                        Text("\(Formatting.count(legend))/day limit pace")
+                        Text("\(Formatting.count(legend))/day \(referenceLabel)")
                     }
                     Spacer(minLength: 8)
                     if let note = localNote { Text(note) }
@@ -318,7 +329,7 @@ struct DailyChart: View {
     private func hoverValue(_ index: Int) -> String {
         guard index < values.count, let value = values[index] else { return "no data yet" }
         var text = "\(Int(value.rounded()).formatted()) \(unit)"
-        if let reference, reference > 0 { text += " · \(Formatting.percent(value / reference)) of limit pace" }
+        if let reference, reference > 0 { text += " · \(Formatting.percent(value / reference)) of \(referenceLabel)" }
         return text
     }
 }

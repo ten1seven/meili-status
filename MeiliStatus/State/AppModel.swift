@@ -171,6 +171,8 @@ final class AppModel {
 
     var accountData: [String: AccountData] = [:]
     var usage: ProjectUsage?
+    /// Yesterday against the 30-day average, for the active project when it has no limit to measure against.
+    var trafficTrend: TrafficTrend?
     /// Month-to-date usage of each workspace's featured project, keyed by `usageKey`, so background
     /// workspaces can show their search gauge too.
     var projectUsage: [String: ProjectUsage] = [:]
@@ -336,6 +338,7 @@ final class AppModel {
     func selectWorkspace(_ id: String) {
         guard id != activeWorkspace?.id else { return }
         activeWorkspaceId = id
+        trafficTrend = nil
         usage = activeWorkspace.flatMap { ws in selectedProject(in: ws).flatMap { projectUsage[usageKey(ws.accountId, $0.id.value)] } }
         usageFailure = nil
         clearInstanceData()
@@ -502,6 +505,7 @@ final class AppModel {
         if activeWorkspaceId.hasPrefix(prefix) {
             activeWorkspaceId = workspaces.first?.id ?? ""
             usage = nil
+            trafficTrend = nil
             usageFailure = nil
             clearInstanceData()
             hasInstanceKey = instanceKey != nil
@@ -522,6 +526,7 @@ final class AppModel {
         guard let workspace = activeWorkspace, id != selectedProjectId else { return }
         selectedProjects[workspace.id] = id
         usage = nil
+        trafficTrend = nil
         usageFailure = nil
         clearInstanceData()
         hasInstanceKey = instanceKey != nil
@@ -574,6 +579,7 @@ final class AppModel {
             hasInstanceKey = instanceKey != nil
             async let background: Void = refreshBackgroundUsage()
             await refreshUsage()
+            await refreshTrend()
             await background
         }
         if let project = selectedProject {
@@ -583,6 +589,26 @@ final class AppModel {
         lastRefresh = Date()
         rebuildMessages()
         checkUsageAlerts()
+    }
+
+    /// Whether the active workspace's gauge has nothing to measure against, so the trend stands in for it.
+    var showsTrafficTrend: Bool {
+        guard let workspace = activeWorkspace else { return false }
+        return (budgets[workspace.id] ?? 0) <= 0 && selectedProject?.includedAllowance == nil
+    }
+
+    private func refreshTrend() async {
+        guard showsTrafficTrend, let account = activeAccount, let project = selectedProject else { trafficTrend = nil; return }
+        let key = activeKey
+        let window = TrafficTrend.window()
+        do {
+            let token = try await OAuthClient.shared.accessToken(for: account.id)
+            let trailing = try await ManagementAPI(token: token).usage(projectId: project.id, from: window.from, to: window.to)
+            guard key == activeKey else { return }
+            trafficTrend = TrafficTrend(usage: trailing)
+        } catch {
+            // Leave the last figure; the trend is a glance, not something to report errors on.
+        }
     }
 
     private func refreshUsage() async {

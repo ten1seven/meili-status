@@ -31,8 +31,9 @@ struct MenuBarLabel: View {
         // The menu bar label only reliably renders one Image plus Text, so glyph and gauge are one template image.
         HStack(spacing: 5) {
             Image(nsImage: GaugeStyle.menuBarImage(fraction: model.primaryMetric?.fraction, alert: model.menuBarIsAlert))
-            if let metric = model.primaryMetric, model.showPercentInMenuBar {
-                Text(Formatting.percent(metric.fraction))
+            if model.showPercentInMenuBar, let text = model.primaryMetric.map({ Formatting.percent($0.fraction) }) ?? model.trafficTrend?.label {
+                // A gauge percentage, or for accounts with no limit, yesterday's searches against the 30-day average.
+                Text(text)
                     .font(.system(size: 12, weight: .medium))
                     .monospacedDigit()
             }

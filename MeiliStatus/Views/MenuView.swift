@@ -359,8 +359,13 @@ struct UsageSection: View {
             if let usage = model.usage {
                 UsageTiles(usage: usage, project: model.selectedProject, cost: model.selectedCost,
                            daysInMonth: daysInMonth, currency: model.currency)
+                let pace = model.selectedProject?.includedAllowance.map { $0.searches / Double(daysInMonth) }
                 DailyChart(values: dailySearches(usage), daysInMonth: daysInMonth, accent: GaugeStyle.brand, label: "Searches per day (UTC)", monthStart: model.month.start,
-                           reference: model.selectedProject?.includedAllowance.map { $0.searches / Double(daysInMonth) })
+                           reference: pace ?? model.trafficTrend?.average,
+                           referenceLabel: pace == nil ? "30-day avg" : "limit pace")
+                if pace == nil, let trend = model.trafficTrend {
+                    TrendLine(trend: trend)
+                }
             } else if let error = model.usageError {
                 Text(error).font(.system(size: 12)).foregroundStyle(CardTheme.secondary)
             } else {
@@ -615,5 +620,25 @@ struct ShareMenu: View {
         .disabled(model.isExporting || model.activeWorkspace == nil)
         .help("Export \(model.activeWorkspace?.title ?? "this account")'s stats")
         .accessibilityLabel("Export")
+    }
+}
+
+/// "Yesterday: 22.5K searches, 83% below the 30-day average of 136K."
+struct TrendLine: View {
+    let trend: TrafficTrend
+
+    var body: some View {
+        let percent = Formatting.percent(abs(trend.change))
+        let direction = trend.change >= 0.005 ? "\(percent) above" : trend.change <= -0.005 ? "\(percent) below" : "level with"
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(trend.label)
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(CardTheme.emphasis)
+            Text("Yesterday: \(Formatting.count(trend.searches)) searches, \(direction) the \(trend.baselineDays)-day average of \(Formatting.count(trend.average)).")
+                .font(.system(size: 11))
+                .foregroundStyle(CardTheme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }

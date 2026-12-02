@@ -33,6 +33,10 @@ enum DebugModes {
             let state = "t=\(seconds) refreshing=\(model.isRefreshing) active=\(model.activeWorkspace?.id ?? "-") cost=\(String(describing: model.accountCost)) data=\(model.accountData.mapValues { $0.costs.count })"
             print(state)
             render(MenuView().environment(model), name: "live-\(seconds)", width: 380, directory: directory)
+            if seconds == 15 {
+                print("trend: \(model.trafficTrend.map { "\($0.label) yesterday=\($0.searches) avg=\($0.average) days=\($0.baselineDays)" } ?? "none")")
+                render(MenuBarLabel(model: model).padding(4), name: "live-menubar", width: nil, directory: directory)
+            }
         }
         let first = model.activeWorkspace?.id ?? ""
         for (step, id) in [("switched", model.otherSummaries.first?.id ?? ""), ("back", first)] {

@@ -2,7 +2,7 @@
 
 A macOS menu bar app for keeping tabs on a Meilisearch Cloud account, built the same way as Vercel Status.
 
-- **Menu bar gauge**: the account's estimated cost for the month against a budget you set, or, with no budget, the selected Build-plan project's searches against the 50K included. It turns into a warning sign during a Meilisearch outage, when the instance is unhealthy, or when the gauge passes 100%.
+- **Menu bar gauge**: the account's estimated cost for the month against a budget you set, or, with no budget, the selected Build-plan project's searches against the 50K included. Accounts with neither (such as resource-based plans) show yesterday's searches against the 30-day average instead, e.g. "↓18%", with no alerts. It turns into a warning sign during a Meilisearch outage, when the instance is unhealthy, or when the gauge passes 100%.
 - **Estimated cost**: month-to-date cost across every active project, a tick showing how far through the month you are, a straight-line projection to month end, each project's share, and the selected project's line items (base fee, searches, documents, runtime, storage, bandwidth).
 - **Usage this month** for the selected project: searches and documents (against the Build plan's included amounts), bandwidth, storage, chat tokens, and a searches-per-day chart.
 - **Instance** (optional, needs a read-only key): health, region, document counts per index, database size, queued tasks, failed tasks in the last 24 hours, and the Meilisearch version.
