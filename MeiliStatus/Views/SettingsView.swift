@@ -99,8 +99,19 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460)
-        .fixedSize(horizontal: false, vertical: true)
+        .modifier(ContentHeightReader(height: $contentHeight))
+        // As tall as the form, but never taller than the screen above the Dock; the form scrolls the rest.
+        .frame(width: 460, height: min(contentHeight > 0 ? contentHeight : Self.fallbackHeight, Self.maxHeight))
+    }
+
+    @State private var contentHeight: CGFloat = 0
+
+    private static let fallbackHeight: CGFloat = 1_200
+
+    /// The usable screen height (macOS excludes the menu bar and Dock), less the window's title bar and a margin.
+    private static var maxHeight: CGFloat {
+        let screen = NSScreen.main ?? NSScreen.screens.first
+        return max(320, (screen?.visibleFrame.height ?? 800) - 48)
     }
 
     private func saveKey() {
@@ -169,6 +180,21 @@ struct AccountRow: View {
             Button("Remove Account", role: .destructive) { model.removeAccount(account.id) }
         } message: {
             Text("Signs this account out of Meili Status and forgets its budgets. Instance API keys you saved for its projects stay in the Keychain.")
+        }
+    }
+}
+
+/// Reports the form's scrollable content height, so the window can fit it exactly when there's room.
+private struct ContentHeightReader: ViewModifier {
+    @Binding var height: CGFloat
+
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.onScrollGeometryChange(for: CGFloat.self, of: { $0.contentSize.height }) { _, value in
+                if abs(value - height) > 1 { height = value }
+            }
+        } else {
+            content
         }
     }
 }
