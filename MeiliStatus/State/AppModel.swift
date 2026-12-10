@@ -224,6 +224,10 @@ final class AppModel {
         hasInstanceKey = instanceKey != nil
         Notifier.shared.onOpen = { [weak self] workspaceId in self?.selectWorkspace(workspaceId) }
         if notifyOnUsage, !accounts.isEmpty { Task { await setUpNotifications() } }
+        // There's no app delegate, so quitting is heard here.
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { NotchbarBridge.remove() }
+        }
         self.startPolling()
     }
 
@@ -752,6 +756,8 @@ final class AppModel {
                                       detail: "Sign it in again from Settings to keep tracking it."))
         }
         messages = list
+        // Every change to the menu bar's readout ends here, so this is where Notchbar hears about it.
+        if usesKeychain { NotchbarBridge.publish(self) }
     }
 
     // MARK: Notifications
