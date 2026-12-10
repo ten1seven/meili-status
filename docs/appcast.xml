@@ -2,5 +2,23 @@
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>Meili Status Updates</title>
+    <item>
+      <title>Version 1.0.0</title>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Wed, 09 Dec 2026 18:52:25 -0700</pubDate>
+      <description><![CDATA[
+        <ul>
+          <li><strong>The first public release.</strong> Month-to-date estimated cost against a budget with a projection to month end, usage against your plan, instance health, Meilisearch incidents, multiple accounts and client-safe share cards.</li>
+          <li><strong>Updates itself.</strong> From now on new versions arrive through this updater.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/ten1seven/meili-status/releases/download/v1.0.0/MeiliStatus.zip"
+        sparkle:edSignature="FKPPn8+8ih2HiYJA9mXGzVmOwcTl5ZpQYu05rTow35k02Was69gGbIbD1rb3RK0nG+Axm80CO6kYLUA8xImbAw=="
+        length="3259343"
+        type="application/octet-stream"/>
+    </item>
   </channel>
 </rss>
