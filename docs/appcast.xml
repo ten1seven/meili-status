@@ -3,6 +3,23 @@
   <channel>
     <title>Meili Status Updates</title>
     <item>
+      <title>Version 1.0.1</title>
+      <sparkle:version>3</sparkle:version>
+      <sparkle:shortVersionString>1.0.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Thu, 10 Dec 2026 13:43:35 -0700</pubDate>
+      <description><![CDATA[
+        <ul>
+          <li><strong>Works with Notchbar.</strong> If you use Notchbar to see menu bar items hidden behind the notch, Meili Status now shows its readout there: the gauge percentage or traffic trend, with the account and usage details.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/ten1seven/meili-status/releases/download/v1.0.1/MeiliStatus.zip"
+        sparkle:edSignature="CufJq/GGlpdNfwFszTWB1G7rJa+ynfskQ4AHy16xuKHa4x0nwVzLjOG9ZIFJJ51vn8nOP9ysLVVuDHVdMnuzDw=="
+        length="3276968"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 1.0.0</title>
       <sparkle:version>2</sparkle:version>
       <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
