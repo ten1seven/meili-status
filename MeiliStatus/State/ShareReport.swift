@@ -69,7 +69,7 @@ struct ShareReport {
         return values
     }
 
-    /// "Meilisearch Viget December 2026"
+    /// "Meilisearch Northwind December 2026"
     var fileName: String {
         let safe = workspaceTitle.components(separatedBy: CharacterSet(charactersIn: "/:\\?%*|\"<>")).joined(separator: "-")
         return "Meilisearch \(safe) \(monthTitle)"

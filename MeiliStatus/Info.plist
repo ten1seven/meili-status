@@ -28,5 +28,13 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string></string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://ten1seven.github.io/meili-status/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>o0lYxCgxomxMmIy0nK3I8A2yrDhBw30TGksZaEIMhqw=</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 </dict>
 </plist>

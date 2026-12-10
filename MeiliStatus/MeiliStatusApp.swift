@@ -2,16 +2,20 @@ import SwiftUI
 
 @main
 struct MeiliStatusApp: App {
-    @State private var model = AppModel()
+    @State private var model: AppModel
+    @State private var updater: Updater
 
     init() {
         DebugModes.runIfRequested()
+        _model = State(initialValue: AppModel())
+        _updater = State(initialValue: Updater())
     }
 
     var body: some Scene {
         MenuBarExtra {
             MenuView()
                 .environment(model)
+                .environment(updater)
         } label: {
             MenuBarLabel(model: model)
         }
@@ -20,6 +24,7 @@ struct MeiliStatusApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .environment(updater)
         }
     }
 }

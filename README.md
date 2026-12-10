@@ -1,6 +1,8 @@
 # Meili Status
 
-A macOS menu bar app for keeping tabs on a Meilisearch Cloud account, built the same way as Vercel Status.
+**[Download the latest release](https://github.com/ten1seven/meili-status/releases/latest/download/MeiliStatus.zip)** · [Website](https://ten1seven.github.io/meili-status/)
+
+An unofficial macOS menu bar app for keeping tabs on a Meilisearch Cloud account, built the same way as Vercel Status.
 
 - **Menu bar gauge**: the account's estimated cost for the month against a budget you set, or, with no budget, the selected Build-plan project's searches against the 50K included. Accounts with neither (such as resource-based plans) show yesterday's searches against the 30-day average instead, e.g. "↓18%", with no alerts. It turns into a warning sign during a Meilisearch outage, when the instance is unhealthy, or when the gauge passes 100%.
 - **Estimated cost**: month-to-date cost across every active project, a tick showing how far through the month you are, a straight-line projection to month end, each project's share, and the selected project's line items (base fee, searches, documents, runtime, storage, bandwidth).
@@ -8,7 +10,15 @@ A macOS menu bar app for keeping tabs on a Meilisearch Cloud account, built the 
 - **Instance** (optional, needs a read-only key): health, region, document counts per index, database size, queued tasks, failed tasks in the last 24 hours, and the Meilisearch version.
 - **Messages**: open incidents and maintenance from status.meilisearch.com (including the cluster hosting your project), projects that aren't running, free-trial end dates, usage warnings at 75% of included amounts, budget overruns, failed tasks, and API errors.
 
-SwiftUI `MenuBarExtra`, macOS 14+, no third-party dependencies.
+- **Updates**: Sparkle checks the appcast on the website once a day and installs updates signed with the project's key. A banner in the menu says when one is waiting; Settings has Check for Updates… and the daily-check toggle.
+
+SwiftUI `MenuBarExtra`, macOS 14+, universal (Apple silicon and Intel). The only dependency is [Sparkle](https://sparkle-project.org) for updates.
+
+Not made by, endorsed by or affiliated with Meilisearch. Needs a Meilisearch Cloud account.
+
+## Install
+
+Download `MeiliStatus.zip` from the [latest release](https://github.com/ten1seven/meili-status/releases/latest), unzip it, drag Meili Status to Applications and open it. It's signed with a Developer ID and notarized by Apple.
 
 ## Build and run
 
@@ -18,7 +28,15 @@ xcodebuild -project MeiliStatus.xcodeproj -scheme MeiliStatus -configuration Rel
 open build/DerivedData/Build/Products/Release/MeiliStatus.app
 ```
 
-`scripts/package.sh` builds a Release copy into `dist/` and zips it. Signing uses the same Apple Development certificate and team as Vercel Status, so the Keychain keeps trusting the app across rebuilds.
+`scripts/package.sh` builds a Release copy into `dist/` and zips it, signed with the Apple Development certificate, for local installs. Signing uses the same certificate and team as Vercel Status, so the Keychain keeps trusting the app across rebuilds. Debug builds and copies run from DerivedData never update themselves.
+
+## Releasing
+
+`scripts/release.sh 1.0.1` bumps the version in `project.yml` (and commits it), builds a universal Release, signs it with Developer ID and hardened runtime (Sparkle's helpers inside out, then the app), notarizes and staples it, checks it with Gatekeeper, and signs the zip for Sparkle. It needs the Developer ID certificate, the `notarytool-profile` notary credential and the Sparkle key (keychain account `meili-status`) on this Mac. `--dry-run` builds and signs the current version without notarizing or committing.
+
+Then add an `<item>` to `docs/appcast.xml` with the printed `edSignature` and `length`, tag the version, upload `build/release/MeiliStatus.zip` to a GitHub release with that tag, and push `main`, in that order so the appcast never points at a missing zip. The website (`docs/`, on GitHub Pages) reads the newest version from the appcast. `swift scripts/render-og.swift` re-renders its social preview image; `docs/img/popup.jpg` and `detail.jpg` are crops of the `--snapshot` render.
+
+The Sparkle private key lives only in this Mac's login keychain. Back it up (`generate_keys --account meili-status -x key.txt`, from `build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin`) and keep it somewhere safe: without it, installed copies can't be updated.
 
 ## Multiple accounts
 

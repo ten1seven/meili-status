@@ -32,7 +32,7 @@ enum DebugModes {
             RunLoop.main.run(until: Date().addingTimeInterval(seconds == 0.5 ? 0.5 : 4))
             let state = "t=\(seconds) refreshing=\(model.isRefreshing) active=\(model.activeWorkspace?.id ?? "-") cost=\(String(describing: model.accountCost)) data=\(model.accountData.mapValues { $0.costs.count })"
             print(state)
-            render(MenuView().environment(model), name: "live-\(seconds)", width: 380, directory: directory)
+            render(MenuView().environment(model).environment(Updater(enabled: false)), name: "live-\(seconds)", width: 380, directory: directory)
             if seconds == 15 {
                 print("trend: \(model.trafficTrend.map { "\($0.label) yesterday=\($0.searches) avg=\($0.average) days=\($0.baselineDays)" } ?? "none")")
                 render(MenuBarLabel(model: model).padding(4), name: "live-menubar", width: nil, directory: directory)
@@ -42,10 +42,10 @@ enum DebugModes {
         for (step, id) in [("switched", model.otherSummaries.first?.id ?? ""), ("back", first)] {
             model.selectWorkspace(id)
             print("\(step) immediately: refreshing=\(model.isRefreshing) active=\(model.activeWorkspace?.id ?? "-") cost=\(String(describing: model.accountCost))")
-            render(MenuView().environment(model), name: "live-\(step)-0", width: 380, directory: directory)
+            render(MenuView().environment(model).environment(Updater(enabled: false)), name: "live-\(step)-0", width: 380, directory: directory)
             RunLoop.main.run(until: Date().addingTimeInterval(5))
             print("\(step) after 5s: refreshing=\(model.isRefreshing) cost=\(String(describing: model.accountCost)) projects=\(model.projects.count) costs=\(model.costs.count)")
-            render(MenuView().environment(model), name: "live-\(step)-5", width: 380, directory: directory)
+            render(MenuView().environment(model).environment(Updater(enabled: false)), name: "live-\(step)-5", width: 380, directory: directory)
         }
         // The exports, for both months, without the save dialog.
         for period in [ShareReport.Period.current, .previous] {
@@ -121,9 +121,9 @@ enum DebugModes {
         MenuView.maxContentHeight = 4000
         let model = AppModel(startPolling: false, defaults: scratch)
         loadSample(into: model)
-        render(MenuView().environment(model), name: "menu", width: 380, directory: directory)
+        render(MenuView().environment(model).environment(Updater(enabled: false)), name: "menu", width: 380, directory: directory)
         render(MenuBarLabel(model: model).padding(4), name: "menubar-label", width: nil, directory: directory)
-        render(SettingsView().environment(model), name: "settings", width: 460, directory: directory)
+        render(SettingsView().environment(model).environment(Updater(enabled: false)), name: "settings", width: 460, directory: directory)
         let breakdown: ProjectCost = decode(#"{"currency":"usd","total":61.90,"items":[{"kind":"document","quantity":4183,"unit":"document-month","amount":1.26},{"kind":"search","quantity":93271,"unit":"search","amount":37.31},{"kind":"base","quantity":0.78,"unit":"month","amount":23.33}]}"#)
         render(CostBreakdown(items: breakdown.items ?? [], total: breakdown.totalValue, code: "USD", title: "Share of this month's cost",
                              quantity: { $0.quantity.map { Formatting.count($0.value) } })
@@ -138,10 +138,10 @@ enum DebugModes {
 
         model.monthlyBudget = 0
         render(MenuBarLabel(model: model).padding(4), name: "menubar-label-searches", width: nil, directory: directory)
-        render(MenuView().environment(model), name: "menu-no-budget", width: 380, directory: directory)
+        render(MenuView().environment(model).environment(Updater(enabled: false)), name: "menu-no-budget", width: 380, directory: directory)
 
         let empty = AppModel(startPolling: false, defaults: scratch)
-        render(MenuView().environment(empty), name: "menu-no-token", width: 380, directory: directory)
+        render(MenuView().environment(empty).environment(Updater(enabled: false)), name: "menu-no-token", width: 380, directory: directory)
 
         scratch.removePersistentDomain(forName: suite)
         exit(0)
@@ -152,19 +152,19 @@ enum DebugModes {
     }
 
     static func loadSample(into model: AppModel) {
-        // Three logins: Viget's own (one team), an agency login that can see two client teams, and one
+        // Three logins: the agency's own (one team), an agency login that can see two client teams, and one
         // whose session has lapsed.
         model.accounts = [
-            CloudAccount(id: "acct-1", email: "jeremy@example.com", name: "Jeremy Fields", nickname: "Viget"),
+            CloudAccount(id: "acct-1", email: "jeremy@example.com", name: "Jeremy Fields", nickname: "Northwind"),
             CloudAccount(id: "acct-2", email: "jeremy@clients.example.com", name: "Jeremy Fields"),
             CloudAccount(id: "acct-3", email: "ops@initech.example.com", name: nil, nickname: "Initech"),
         ]
         let regions: [CloudRegion] = decode(#"[{"id":1,"name":"US West (N. California)","awsRegion":"us-west-1","countryCode":"US"}]"#)
-        var viget = AccountData()
-        viget.user = decode(#"{"id":"u1","name":"Jeremy Fields","email":"jeremy@example.com"}"#)
-        viget.regions = regions
-        viget.teams = decode(#"[{"id":12,"name":"Viget"}]"#)
-        viget.projects = decode(#"""
+        var own = AccountData()
+        own.user = decode(#"{"id":"u1","name":"Jeremy Fields","email":"jeremy@example.com"}"#)
+        own.regions = regions
+        own.teams = decode(#"[{"id":12,"name":"Northwind"}]"#)
+        own.projects = decode(#"""
         [{"id":344,"name":"marketing-search","projectUid":"ms-abc","url":"https://ms-def.sfo.meilisearch.io","teamId":12,"msVersion":"v1.58.0","status":"running","paused":false,"createdAt":"2026-03-14T10:00:00Z","resource":{"id":3,"name":"build","displayName":"Build","plan":"build_plan","regionId":1}},
          {"id":345,"name":"docs-search","projectUid":"ms-ghi","url":"https://ms-jkl.nyc.meilisearch.io","teamId":12,"status":"running","paused":false,"resource":{"id":5,"name":"s","displayName":"S","plan":"resource_based_plan","regionId":1}}]
         """#)
@@ -182,7 +182,7 @@ enum DebugModes {
         var lapsed = AccountData()
         lapsed.signedOut = true
         lapsed.error = OAuthError.notSignedIn.errorDescription
-        model.accountData = ["acct-1": viget, "acct-2": clients, "acct-3": lapsed]
+        model.accountData = ["acct-1": own, "acct-2": clients, "acct-3": lapsed]
         // Acme has a budget it's on pace to pass; Globex is a Build project past its included searches.
         model.selectWorkspace(Workspace.key("acct-2", "40"))
         model.monthlyBudget = 50

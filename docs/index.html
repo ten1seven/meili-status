@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meili Status: your Meilisearch Cloud costs in your Mac's menu bar</title>
+<meta name="description" content="A free, unofficial macOS menu bar app for Meilisearch Cloud: month-to-date cost against your budget, a projection to month end, usage against your plan, instance health and incidents, across every account you sign in to.">
+<meta property="og:title" content="Meili Status">
+<meta property="og:description" content="Your Meilisearch Cloud cost, usage and instance health in your Mac's menu bar, across every account.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ten1seven.github.io/meili-status/">
+<meta property="og:image" content="https://ten1seven.github.io/meili-status/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Meili Status: know the bill before it lands. The menu bar popup showing 36% of a monthly budget.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ten1seven.github.io/meili-status/img/og.png">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="img/icon.png">
+<style>
+  :root {
+    --bg: #09090b;
+    --ink: #f6f4f8;
+    --muted: #a8a3ad;
+    --faint: #6d6873;
+    --line: rgba(255,255,255,.08);
+    --card: rgba(255,255,255,.035);
+    --pink: #ff5cab;
+    --pink-hi: #ff9ccc;
+    --violet: #8b6cff;
+    --green: #73db8c;
+    --amber: #ffbd61;
+    --red: #ff857a;
+    --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  a { color: inherit; }
+  img { display: block; max-width: 100%; height: auto; }
+
+  /* ---------- backdrop: pink and violet glow over faint search-result lines ---------- */
+  .glow {
+    position: absolute; inset: 0 0 auto 0; height: 1400px; z-index: -1; overflow: hidden;
+    background:
+      radial-gradient(1000px 560px at 82% -6%, rgba(255,92,171,.28), transparent 62%),
+      radial-gradient(800px 480px at 4% 20%, rgba(139,108,255,.13), transparent 60%),
+      linear-gradient(#121016, var(--bg) 80%);
+  }
+  .glow::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: repeating-linear-gradient(115deg, rgba(255,255,255,.03) 0 2px, transparent 2px 22px);
+    -webkit-mask-image: radial-gradient(900px 600px at 70% 10%, #000, transparent 75%);
+            mask-image: radial-gradient(900px 600px at 70% 10%, #000, transparent 75%);
+  }
+
+  /* ---------- nav ---------- */
+  nav { max-width: 1180px; margin: 0 auto; padding: 22px 28px; display: flex; align-items: center; gap: 12px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font: 600 17px var(--round); text-decoration: none; }
+  nav .brand img { width: 30px; height: 30px; }
+  nav .spacer { flex: 1; }
+  nav a.link { color: var(--muted); text-decoration: none; font-size: 15px; padding: 6px 10px; }
+  nav a.link:hover { color: var(--ink); }
+
+  /* ---------- hero ---------- */
+  .hero {
+    max-width: 1180px; margin: 0 auto; padding: 56px 28px 0;
+    display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: start;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font: 600 13px var(--round); letter-spacing: .08em; text-transform: uppercase; color: var(--pink-hi);
+    background: rgba(255,92,171,.08); border: 1px solid rgba(255,92,171,.25);
+    padding: 6px 12px; border-radius: 999px;
+  }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+  h1 { font: 800 clamp(46px, 6.4vw, 84px)/.98 var(--round); letter-spacing: -.035em; margin: 22px 0; }
+  h1 .grad {
+    background: linear-gradient(100deg, #fff 5%, var(--pink-hi) 45%, var(--pink) 75%, var(--violet) 105%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { font-size: 20px; color: var(--muted); max-width: 540px; margin: 0 0 34px; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    font: 650 17px var(--round); text-decoration: none; color: #2a0516;
+    background: linear-gradient(180deg, #ffa3cf, var(--pink));
+    padding: 15px 26px; border-radius: 14px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 10px 30px -8px rgba(255,92,171,.75);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 16px 40px -8px rgba(255,92,171,.9); }
+  .btn svg { width: 18px; height: 18px; }
+  .btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+  .meta { color: var(--faint); font-size: 14px; }
+  .meta b { color: var(--muted); font-weight: 500; }
+
+  .stage { position: relative; }
+  .menubar {
+    height: 34px; border-radius: 10px 10px 0 0;
+    background: rgba(24,22,28,.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--line); border-bottom: none;
+    display: flex; align-items: center; justify-content: flex-end; gap: 18px;
+    padding: 0 16px; font: 500 13.5px var(--sans); color: #ebe8ee;
+  }
+  .menubar .faded { color: #87828c; }
+  .menubar .item { display: flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: rgba(255,255,255,.14); }
+  .menubar .item span { font-variant-numeric: tabular-nums; min-width: 3ch; }
+  .menubar svg { display: block; }
+  .popup {
+    position: relative; margin: 8px 40px 0 auto; width: min(380px, 100%);
+    border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 40px 80px -20px rgba(0,0,0,.85), 0 0 0 .5px rgba(0,0,0,.6), 0 0 120px -30px rgba(255,92,171,.45);
+    -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent);
+    transform: translateY(14px); opacity: 0; animation: drop .9s .25s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  @keyframes drop { to { transform: none; opacity: 1; } }
+
+  /* ---------- ticker ---------- */
+  .ticker {
+    margin-top: 90px; border-block: 1px solid var(--line); overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+  .ticker .track { display: flex; gap: 46px; width: max-content; padding: 16px 0; animation: scroll 60s linear infinite; }
+  .ticker span { font: 600 15px var(--round); color: var(--faint); white-space: nowrap; display: flex; gap: 10px; align-items: center; }
+  .ticker svg { opacity: .85; }
+  @keyframes scroll { to { transform: translateX(-50%); } }
+
+  /* ---------- sections ---------- */
+  section { max-width: 1180px; margin: 0 auto; padding: 110px 28px 0; }
+  .kicker { font: 600 13px var(--round); letter-spacing: .1em; text-transform: uppercase; color: var(--pink-hi); margin: 0 0 12px; }
+  h2 { font: 750 clamp(32px, 4vw, 50px)/1.05 var(--round); letter-spacing: -.025em; margin: 0 0 18px; }
+  .sub { color: var(--muted); font-size: 19px; max-width: 640px; margin: 0; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 50px; }
+  .feature {
+    background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015));
+    border: 1px solid var(--line); border-radius: 20px; padding: 26px 24px 24px;
+    transition: border-color .2s, transform .2s;
+  }
+  .feature:hover { border-color: rgba(255,92,171,.4); transform: translateY(-3px); }
+  .feature .ico {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px;
+    background: rgba(255,92,171,.13); color: var(--pink-hi);
+  }
+  .feature .ico.g { background: rgba(115,219,140,.12); color: var(--green); }
+  .feature .ico.v { background: rgba(139,108,255,.15); color: #b6a4ff; }
+  .feature .ico svg { width: 22px; height: 22px; }
+  .feature h3 { font: 680 19px var(--round); margin: 0 0 6px; }
+  .feature p { color: var(--muted); font-size: 15.5px; margin: 0; }
+
+  .bar { margin-top: 18px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); position: relative; }
+  .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--green); width: 36%; }
+  .bar b { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: #fff; left: 29%; }
+  .bar-caption { display: flex; justify-content: space-between; color: var(--faint); font-size: 12.5px; margin-top: 8px; }
+
+  /* ---------- accounts demo ---------- */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+  .panel { border: 1px solid var(--line); border-radius: 20px; background: var(--card); padding: 10px 20px; }
+  .acct {
+    display: grid; grid-template-columns: 1fr auto 120px 52px; align-items: center; gap: 14px;
+    width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: none;
+    padding: 16px 4px; border-bottom: 1px solid var(--line); cursor: pointer;
+  }
+  .acct:last-child { border-bottom: none; }
+  .acct .name { font: 650 17px var(--round); display: flex; align-items: center; gap: 8px; }
+  .acct .name .on { width: 7px; height: 7px; border-radius: 50%; background: var(--pink); opacity: 0; transition: opacity .2s; }
+  .acct.sel .name .on { opacity: 1; }
+  .acct .kind { color: var(--faint); font-size: 13.5px; }
+  .acct .track { height: 7px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .acct .track i { display: block; height: 100%; border-radius: 4px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .acct .pct { font: 700 16px var(--round); text-align: right; font-variant-numeric: tabular-nums; }
+  .acct .pct.out { color: var(--red); font-size: 13.5px; font-weight: 600; grid-column: 3 / 5; white-space: nowrap; }
+  .acct:hover { background: rgba(255,255,255,.02); }
+  .acct-note { color: var(--faint); font-size: 14px; margin-top: 14px; }
+
+  .list { list-style: none; padding: 0; margin: 28px 0 0; }
+  .list li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 16px; }
+  .list li:last-child { border-bottom: none; }
+  .list li strong { color: var(--ink); font-weight: 600; }
+  .list li .k { flex: none; width: 22px; color: var(--pink-hi); font-family: var(--mono); }
+
+  .shot {
+    border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); max-width: 420px; margin: 0 auto;
+    box-shadow: 0 50px 100px -30px rgba(0,0,0,.9), 0 0 140px -40px rgba(255,92,171,.35);
+    -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent);
+  }
+
+  /* ---------- share card mock ---------- */
+  .share {
+    max-width: 440px; margin: 0 auto; border-radius: 22px; padding: 26px;
+    border: 1px solid rgba(255,255,255,.1);
+    background: radial-gradient(420px 220px at 100% 0%, rgba(255,92,171,.22), transparent 70%), linear-gradient(180deg, #141217, #08080a);
+    box-shadow: 0 50px 100px -30px rgba(0,0,0,.9);
+    transform: rotate(-1.5deg);
+  }
+  .share .hd { display: flex; justify-content: space-between; color: var(--faint); font: 600 12px var(--round); letter-spacing: .1em; text-transform: uppercase; }
+  .share .big { font: 800 52px/1 var(--round); letter-spacing: -.03em; margin: 16px 0 4px; }
+  .share .small { color: var(--muted); font-size: 14px; }
+  .share .stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin: 20px 0 12px; gap: 2px; }
+  .share .row { display: flex; align-items: center; gap: 10px; font-size: 14.5px; padding: 5px 0; }
+  .share .row .sw { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .share .row .v { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .share .row .p { color: var(--faint); width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+  .share .bars { display: flex; align-items: flex-end; gap: 3px; height: 56px; margin-top: 18px; }
+  .share .bars i { flex: 1; border-radius: 2px 2px 0 0; background: var(--pink); opacity: .85; }
+  .share .bars i.f { background: rgba(255,255,255,.08); height: 3px !important; }
+  .share .foot { color: var(--faint); font-size: 12px; margin-top: 10px; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 32px; }
+  .stat { border: 1px solid var(--line); border-radius: 16px; padding: 18px; background: var(--card); }
+  .stat b { display: block; font: 800 34px/1 var(--round); letter-spacing: -.02em; }
+  .stat span { color: var(--muted); font-size: 14px; }
+
+  .final { margin: 130px auto 0; max-width: 1180px; padding: 0 28px; }
+  .final .card {
+    position: relative; overflow: hidden; text-align: center; border-radius: 28px; padding: 80px 28px;
+    border: 1px solid rgba(255,92,171,.25);
+    background: radial-gradient(700px 300px at 50% 0%, rgba(255,92,171,.22), transparent 70%), linear-gradient(180deg, #16121a, #0c0b0e);
+  }
+  .final img.icon { width: 112px; height: 112px; margin: 0 auto 22px; filter: drop-shadow(0 20px 40px rgba(0,0,0,.6)); }
+  .final .sub { margin: 0 auto 32px; }
+  .final .cta { justify-content: center; }
+  .steps { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 28px; margin-top: 30px; color: var(--muted); font-size: 15px; }
+  .steps b { color: var(--pink-hi); font-family: var(--round); margin-right: 6px; }
+  code { font: 14px var(--mono); background: rgba(255,255,255,.07); padding: 2px 6px; border-radius: 5px; color: var(--ink); }
+
+  footer {
+    max-width: 1180px; margin: 0 auto; padding: 50px 28px 60px; color: var(--faint); font-size: 13.5px;
+    display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between;
+  }
+  footer a { color: var(--muted); }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 920px) {
+    .hero, .split { grid-template-columns: 1fr; }
+    .popup { margin: 8px auto 0; }
+    .features { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    .features, .stat-row { grid-template-columns: 1fr; }
+    .menubar .faded { display: none; }
+    nav a.link { display: none; }
+    .acct { grid-template-columns: 1fr 80px 48px; }
+    .acct .kind { display: none; }
+    .acct .pct.out { grid-column: 2 / 4; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { animation: none !important; transition: none !important; }
+    .popup, .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="glow" aria-hidden="true"></div>
+
+<nav>
+  <a class="brand" href="#"><img src="img/icon.png" alt="">Meili Status</a>
+  <span class="spacer"></span>
+  <a class="link" href="#features">Features</a>
+  <a class="link" href="#accounts">Accounts</a>
+  <a class="link" href="#share">Sharing</a>
+  <a class="link" href="https://github.com/ten1seven/meili-status">GitHub</a>
+</nav>
+
+<header class="hero">
+  <div>
+    <span class="eyebrow"><span class="dot"></span>Free for macOS</span>
+    <h1>Know the bill <span class="grad">before it lands.</span></h1>
+    <p class="lede">Meili Status sits in your Mac's menu bar and watches your Meilisearch Cloud projects:
+      <strong>this month's estimated cost against your budget, where it'll end up,</strong> usage against your
+      plan, and whether your instance is healthy. For one account or every client you manage.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/ten1seven/meili-status/releases/latest/download/MeiliStatus.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        Download for Mac
+      </a>
+      <span class="meta"><b class="version">Version 1.0</b> · macOS 14 or later · Apple silicon &amp; Intel</span>
+    </div>
+  </div>
+
+  <div class="stage" aria-label="The app's menu bar item and its popup">
+    <div class="menubar">
+      <span class="faded">Wed 9:41 AM</span>
+      <span class="item"><span id="bar-gauge" aria-hidden="true"></span><span id="bar-pct">36%</span></span>
+    </div>
+    <img class="popup" src="img/popup.jpg" width="380" height="820"
+         alt="The Meili Status popup with sample data: 36% of a $150 monthly budget, on pace for about $148.50 by month end, a cost breakdown by project, other accounts at 88% and 105%, and usage against the Build plan's included searches">
+  </div>
+</header>
+
+<div class="ticker" aria-hidden="true"><div class="track" id="ticker"></div></div>
+
+<section id="features">
+  <p class="kicker reveal">The dashboard's Billing tab, always on screen</p>
+  <h2 class="reveal">Stop refreshing the dashboard.</h2>
+  <p class="sub reveal">Sign in with your Meilisearch Cloud account and everything below refreshes in the background.
+    Read-only access, nothing to configure.</p>
+
+  <div class="features">
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      <h3>Cost against a budget</h3>
+      <p>Month-to-date estimated cost across every project, each one's share, and the line items: base fee, searches, documents, runtime, storage, bandwidth.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div>
+      <h3>Where the month ends up</h3>
+      <p>A straight-line projection to month end, with a tick for how far through the month you are.</p>
+      <div class="bar" aria-label="36% of budget used, 29% through the month"><i></i><b></b></div>
+      <div class="bar-caption"><span>$54 of $150</span><span>on pace for $148.50</span></div>
+    </div>
+    <div class="feature reveal">
+      <div class="ico g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+      <h3>Usage against your plan</h3>
+      <p>Searches and documents against the Build plan's included amounts, bandwidth, storage, and searches per day, charted.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+      <h3>Instance health</h3>
+      <p>Add a read-only key to see health, documents per index, database size, the task queue and failed tasks.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+      <h3>Heads-up, not surprises</h3>
+      <p>Notifications when an account is on pace to pass its budget, at 90% and past 100%, plus Meilisearch incidents and maintenance on your cluster.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></div>
+      <h3>Quietly up to date</h3>
+      <p>Refreshes on the interval you pick, launches at login if you like, and updates itself when there's a new version.</p>
+    </div>
+  </div>
+</section>
+
+<section id="accounts">
+  <div class="split">
+    <div>
+      <p class="kicker reveal">Built for agencies</p>
+      <h2 class="reveal">Every client, one menu.</h2>
+      <p class="sub reveal">Sign in to as many Meilisearch Cloud accounts as you like. Each team gets its own entry and its own budget,
+        so two clients' costs are never added together. Tap one to see it in the menu bar above.</p>
+      <ul class="list reveal">
+        <li><span class="k">⇅</span><span><strong>Instant switching:</strong> every account refreshes in the background.</span></li>
+        <li><span class="k">↗</span><span><strong>On pace or over:</strong> a trend icon or warning sign flags the ones that need a look.</span></li>
+        <li><span class="k">≈</span><span><strong>No budget? No problem:</strong> accounts without a limit show yesterday's searches against the 30-day average.</span></li>
+      </ul>
+    </div>
+    <div class="reveal">
+      <div class="panel" id="accts" role="list"></div>
+      <p class="acct-note">Sample accounts.</p>
+    </div>
+  </div>
+</section>
+
+<section id="detail">
+  <div class="split">
+    <img class="shot reveal" src="img/detail.jpg" width="380" height="630" loading="lazy"
+         alt="Usage and instance sections with sample data: 18.5K of 50K included searches, 65.2K of 100K documents, a searches-per-day chart, and a healthy instance with four indexes">
+    <div>
+      <p class="kicker reveal">Usage and instance, side by side</p>
+      <h2 class="reveal">See what's driving the number.</h2>
+      <p class="sub reveal">A spike in searches, a runaway index, a queue of failed tasks: the menu puts the usage behind the cost
+        right next to the instance serving it.</p>
+      <div class="stat-row reveal">
+        <div class="stat"><b>GET</b><span>requests only, read scope</span></div>
+        <div class="stat"><b>0</b><span>master keys, ever</span></div>
+        <div class="stat"><b>$0</b><span>free and open source</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="share">
+  <div class="split">
+    <div>
+      <p class="kicker reveal">Month-end reporting</p>
+      <h2 class="reveal">Send the client a card, not a screenshot.</h2>
+      <p class="sub reveal">Export this month so far or last month as an image with the estimated cost, its breakdown, usage against the
+        plan and the daily chart, or as a CSV of daily usage and line items.</p>
+      <ul class="list reveal">
+        <li><span class="k">✓</span><span><strong>Safe to send:</strong> no emails, keys, instance URLs or other accounts.</span></li>
+        <li><span class="k">⤓</span><span><strong>Save or copy:</strong> files land in Downloads and show in Finder.</span></li>
+      </ul>
+    </div>
+    <div class="share reveal" aria-label="Example share card: $61.90 estimated for November, split between searches, base fee and documents">
+      <div class="hd"><span>Meilisearch · Acme Co</span><span>November</span></div>
+      <div class="big">$61.90</div>
+      <div class="small">Estimated cost for the month</div>
+      <div class="stack"><i style="flex:37.31;background:var(--pink)"></i><i style="flex:23.33;background:var(--violet)"></i><i style="flex:1.26;background:var(--amber)"></i></div>
+      <div class="row"><span class="sw" style="background:var(--pink)"></span>Searches<span class="v">$37.31</span><span class="p">60%</span></div>
+      <div class="row"><span class="sw" style="background:var(--violet)"></span>Base fee<span class="v">$23.33</span><span class="p">38%</span></div>
+      <div class="row"><span class="sw" style="background:var(--amber)"></span>Documents<span class="v">$1.26</span><span class="p">2%</span></div>
+      <div class="bars" id="share-bars"></div>
+      <div class="foot">Searches per day · 93.3K total</div>
+    </div>
+  </div>
+</section>
+
+<div class="final">
+  <div class="card reveal">
+    <img class="icon" src="img/icon.png" alt="">
+    <h2>No more month-end surprises.</h2>
+    <p class="sub">Free, signed and notarized by Apple, and it keeps itself up to date. Needs a Meilisearch Cloud account.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/ten1seven/meili-status/releases/latest/download/MeiliStatus.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn ghost" href="https://github.com/ten1seven/meili-status/releases">Release notes</a>
+    </div>
+    <div class="steps"><span><b>1</b>Unzip</span><span><b>2</b>Drag to Applications</span><span><b>3</b>Sign in to Meilisearch Cloud</span></div>
+  </div>
+</div>
+
+<footer>
+  <span>Meili Status · <span class="version">Version 1.0</span> · Made in Colorado.</span>
+  <span>An independent, unofficial app. Not made by, endorsed by or affiliated with Meilisearch. Meilisearch is a trademark of Meili SAS.</span>
+  <a href="https://github.com/ten1seven/meili-status">Source on GitHub</a>
+</footer>
+
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLOR = f => f < .6 ? 'var(--green)' : f < .9 ? 'var(--amber)' : 'var(--red)';
+
+// The menu bar glyph, ported from GaugeStyle.menuBarImage: three bars leaning right, then a gauge track.
+// fraction null: glyph only. alert: a warning sign in place of the bars.
+function gauge({ fraction = null, alert = false, color = '#ebe8ee', scale = 1.1 } = {}) {
+  const w = fraction == null ? 17 : 49, h = 16;
+  let glyph;
+  if (alert) {
+    glyph = `<path d="M8 2.2 15 14H1z" fill="${color}"/><path d="M8 6.5v3.6" stroke="#18161c" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="12" r=".9" fill="#18161c"/>`;
+  } else {
+    glyph = [0, 1, 2].map(i => { const x = i * 5; return `<path d="M${x} 14h3l3.5-12h-3z" fill="${color}"/>`; }).join('');
+  }
+  let bar = '';
+  if (fraction != null) {
+    const fill = Math.max(0, Math.min(1, fraction)) * 30;
+    bar = `<rect x="19" y="4" width="30" height="8" rx="4" fill="${color}" opacity=".3"/>` +
+          (fill > 0 ? `<rect x="19" y="4" width="${Math.max(fill, 8)}" height="8" rx="4" fill="${color}"/>` : '');
+  }
+  return `<svg width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}">${glyph}${bar}</svg>`;
+}
+
+const barGauge = document.getElementById('bar-gauge');
+const barPct = document.getElementById('bar-pct');
+function setBar(fraction, alert, label) {
+  barGauge.innerHTML = gauge({ fraction, alert });
+  barPct.textContent = label;
+}
+setBar(.36, false, '36%');
+
+// Ticker: the menu bar's states.
+const STATES = [
+  [.36, false, 'On budget'], [.72, false, 'On pace to pass it'], [.94, true, 'Past 90%'], [1, true, 'Over budget'],
+  [null, true, 'Meilisearch outage'], [null, true, 'Instance unhealthy'], [.37, false, 'Included searches'], [null, false, '↓18% vs 30-day average'],
+];
+const ticker = document.getElementById('ticker');
+for (let r = 0; r < 2; r++) STATES.forEach(([f, a, label]) => {
+  const s = document.createElement('span');
+  s.innerHTML = gauge({ fraction: f, alert: a, color: '#6d6873', scale: 1 }) + label;
+  ticker.appendChild(s);
+});
+
+// Account switcher demo.
+const ACCTS = [
+  { name: 'Northwind', kind: 'budget', f: .36 },
+  { name: 'Acme Co', kind: 'budget', f: .88, trend: true },
+  { name: 'Globex', kind: 'searches', f: 1.05 },
+  { name: 'Initech', kind: '', f: null },
+];
+const panel = document.getElementById('accts');
+ACCTS.forEach((a, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'acct' + (i === 0 ? ' sel' : ''); b.setAttribute('role', 'listitem');
+  const icon = a.trend ? ' <span style="color:var(--amber)" title="On pace to pass its limit">↗</span>' : a.f >= .9 ? ' <span style="color:var(--red)" title="90% or more">⚠︎</span>' : '';
+  b.innerHTML = a.f == null
+    ? `<span class="name"><span class="on"></span>${a.name}</span><span class="kind"></span><span class="pct out">Signed out</span>`
+    : `<span class="name"><span class="on"></span>${a.name}${icon}</span><span class="kind">${a.kind}</span>
+       <span class="track"><i style="width:0;background:${COLOR(a.f)}"></i></span><span class="pct">${Math.round(a.f * 100)}%</span>`;
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.acct').forEach(el => el.classList.toggle('sel', el === b));
+    if (a.f == null) setBar(null, false, '–'); else setBar(a.f, a.f > 1, Math.round(a.f * 100) + '%');
+    document.querySelector('.stage').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  });
+  panel.appendChild(b);
+});
+// Fill the account bars once they scroll into view.
+new IntersectionObserver((es, io) => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  panel.querySelectorAll('.track i').forEach((el, i) => el.style.width = Math.min(1, ACCTS[i].f) * 100 + '%');
+  io.disconnect();
+}), { threshold: .3 }).observe(panel);
+
+// Share card's daily chart.
+const days = [2.1, 2.4, 2.9, 3.3, 1.6, 1.4, 3.6, 3.9, 4.1, 3.7, 3.2, 2.2, 2.0, 3.8, 4.4, 4.0, 3.5, 3.6, 2.4, 1.9, 3.9, 4.2, 4.6, 3.3, 2.0, 1.8, 3.1, 3.4, 3.0, 2.6];
+const bars = document.getElementById('share-bars');
+const max = Math.max(...days);
+days.forEach(d => { const i = document.createElement('i'); i.style.height = (d / max * 100) + '%'; bars.appendChild(i); });
+
+// Reveal on scroll.
+(() => {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { threshold: .12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+})();
+
+// Show the newest version from the appcast. no-cache: Pages lets browsers reuse it for 10 minutes.
+fetch('appcast.xml', { cache: 'no-cache' }).then(r => r.text()).then(t => {
+  const v = new DOMParser().parseFromString(t, 'application/xml').getElementsByTagName('sparkle:shortVersionString')[0];
+  if (v) document.querySelectorAll('.version').forEach(el => el.textContent = 'Version ' + v.textContent);
+}).catch(() => {});
+</script>
+</body>
+</html>
