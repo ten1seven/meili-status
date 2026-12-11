@@ -35,8 +35,8 @@ targets:
       properties:
         CFBundleDisplayName: Meili Status
         CFBundleName: MeiliStatus
-        CFBundleShortVersionString: "1.0.1"
-        CFBundleVersion: "3"
+        CFBundleShortVersionString: "1.0.2"
+        CFBundleVersion: "4"
         LSUIElement: true
         LSMinimumSystemVersion: "14.0"
         LSApplicationCategoryType: public.app-category.developer-tools
