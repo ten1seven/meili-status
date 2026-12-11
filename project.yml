@@ -41,6 +41,10 @@ targets:
         LSMinimumSystemVersion: "14.0"
         LSApplicationCategoryType: public.app-category.developer-tools
         NSHumanReadableCopyright: ""
+        # meilistatus://open shows the dropdown in its own window; Notchbar opens it when its row is clicked.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.jeremyfields.MeiliStatus
+            CFBundleURLSchemes: [meilistatus]
         # Sparkle: the appcast lives on the GitHub Pages site, and updates must be signed with this key.
         SUFeedURL: https://ten1seven.github.io/meili-status/appcast.xml
         SUPublicEDKey: o0lYxCgxomxMmIy0nK3I8A2yrDhBw30TGksZaEIMhqw=
