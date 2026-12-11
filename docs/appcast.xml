@@ -3,6 +3,23 @@
   <channel>
     <title>Meili Status Updates</title>
     <item>
+      <title>Version 1.0.2</title>
+      <sparkle:version>4</sparkle:version>
+      <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Fri, 11 Dec 2026 07:06:37 -0700</pubDate>
+      <description><![CDATA[
+        <ul>
+          <li><strong>Updates under the hood.</strong> Small improvements behind the scenes to keep things running smoothly.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/ten1seven/meili-status/releases/download/v1.0.2/MeiliStatus.zip"
+        sparkle:edSignature="05pVa40raA/qVX6zJhLwth7NHfScr+vSiiilqelZ7hVFo9ALRVLbfpWUmeeaBbN9MG/bwogeXkziVayRvJ4yBQ=="
+        length="3314580"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 1.0.1</title>
       <sparkle:version>3</sparkle:version>
       <sparkle:shortVersionString>1.0.1</sparkle:shortVersionString>
