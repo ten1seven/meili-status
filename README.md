@@ -84,7 +84,7 @@ Each level fires once per account per month; if usage drops back (say you raise 
 | Account, regions | `GET /api/v2/me`, `GET /api/v2/regions` |
 | Instance health | `GET {project url}/health` (no key) |
 | Stats, tasks, version | `GET {project url}/stats`, `/tasks?statuses=failed`, `/version` |
-| Platform status | `GET https://status.meilisearch.com/index.json` (Better Stack) |
+| Platform status | `GET https://status.meilisearch.com/en/index.json` (Better Stack) |
 
 **Caveats**
 

@@ -28,7 +28,14 @@ enum APIError: LocalizedError {
 
 /// Shared request plumbing: bearer auth, timeouts, error bodies, lenient decoding errors.
 struct HTTPClient {
-    var session: URLSession = .shared
+    /// No cache: everything here is fetched to be current, and account data shouldn't be left on disk.
+    static let uncached: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        return URLSession(configuration: configuration)
+    }()
+
+    var session: URLSession = HTTPClient.uncached
 
     func data(_ url: URL, token: String?) async throws -> Data {
         var request = URLRequest(url: url)
@@ -143,7 +150,8 @@ struct InstanceAPI {
 }
 
 struct StatusPageAPI {
-    var url = URL(string: "https://status.meilisearch.com/index.json")!
+    /// `/index.json` redirects here.
+    var url = URL(string: "https://status.meilisearch.com/en/index.json")!
     var http = HTTPClient()
 
     func summary() async throws -> BetterStackStatus { try await http.get(url, token: nil) }

@@ -173,7 +173,7 @@ actor OAuthClient {
         request.httpBody = (form.merging(["client_id": clientId]) { a, _ in a })
             .map { "\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")" }
             .joined(separator: "&").data(using: .utf8)
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await HTTPClient.uncached.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             struct OAuthErrorBody: Decodable { let error: String?; let error_description: String?; let message: String? }

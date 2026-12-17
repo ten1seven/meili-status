@@ -68,7 +68,7 @@ struct InstanceTask: Decodable, Identifiable {
     }
 }
 
-/// Meilisearch's public status page, hosted on Better Stack (`/index.json`, JSON:API style).
+/// Meilisearch's public status page, hosted on Better Stack (`/en/index.json`, JSON:API style).
 struct BetterStackStatus: Decodable {
     let data: Page
     let included: [Included]?

@@ -106,6 +106,8 @@ struct AccountData {
     var costError: String?
     var signedOut = false
     var fetchedAt: Date?
+    /// When user, teams and regions were last fetched; they're refreshed less often than the rest.
+    var profileFetchedAt: Date?
 }
 
 /// One entry in the switcher: an account, narrowed to a single team when the login can see projects in
@@ -202,6 +204,11 @@ final class AppModel {
 
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var refreshesInFlight = 0
+    @ObservationIgnored private var trendFetchedAt = Date.distantPast
+    @ObservationIgnored private var versionFetchedAt = Date.distantPast
+
+    /// How long the traffic trend and Meilisearch version are kept before being fetched again.
+    private static let slowDataLifetime: TimeInterval = 3600
 
     /// Failed tasks are counted over this window.
     static let taskWindow: TimeInterval = 24 * 3600
@@ -220,6 +227,8 @@ final class AppModel {
         notifyOnUsage = defaults.object(forKey: "notifyOnUsage") as? Bool ?? true
         notifiedRisks = defaults.dictionary(forKey: "notifiedRisks") as? [String: String] ?? [:]
         guard startPolling else { return }
+        // Versions up to 1.0.2 cached API responses on disk; nothing uses that cache now.
+        URLCache.shared.removeAllCachedResponses()
         migrateSingleAccount()
         hasInstanceKey = instanceKey != nil
         Notifier.shared.onOpen = { [weak self] workspaceId in self?.selectWorkspace(workspaceId) }
@@ -488,6 +497,7 @@ final class AppModel {
                     signInNote = "Added \(me?.email ?? me?.name ?? "account")"
                 }
                 accountData[id]?.signedOut = false
+                accountData[id]?.profileFetchedAt = nil
                 NSApp.activate(ignoringOtherApps: true)
                 await refresh(accountIds: [id])
                 if match == nil, let first = workspaces.first(where: { $0.accountId == id }) { selectWorkspace(first.id) }
@@ -605,11 +615,15 @@ final class AppModel {
         guard showsTrafficTrend, let account = activeAccount, let project = selectedProject else { trafficTrend = nil; return }
         let key = activeKey
         let window = TrafficTrend.window()
+        // It only covers complete days, but check hourly in case yesterday's count is still settling.
+        if let trend = trafficTrend, Formatting.day.string(from: trend.day) == window.to,
+           Date().timeIntervalSince(trendFetchedAt) < Self.slowDataLifetime { return }
         do {
             let token = try await OAuthClient.shared.accessToken(for: account.id)
             let trailing = try await ManagementAPI(token: token).usage(projectId: project.id, from: window.from, to: window.to)
             guard key == activeKey else { return }
             trafficTrend = TrafficTrend(usage: trailing)
+            trendFetchedAt = Date()
         } catch {
             // Leave the last figure; the trend is a glance, not something to report errors on.
         }
@@ -669,7 +683,8 @@ final class AppModel {
             async let statsCall = api.stats()
             async let tasksCall = api.failedTasks(since: Date().addingTimeInterval(-Self.taskWindow))
             async let pendingCall = try? api.pendingTasks()
-            async let versionCall = try? api.version()
+            let needsVersion = instanceVersion == nil || Date().timeIntervalSince(versionFetchedAt) >= Self.slowDataLifetime
+            async let versionCall = needsVersion ? try? api.version() : nil
             let (newStats, tasks) = try await (statsCall, tasksCall)
             let pending = await pendingCall
             let version = await versionCall
@@ -678,7 +693,10 @@ final class AppModel {
             failedTasks = tasks.results
             failedTaskTotal = tasks.total ?? tasks.results.count
             pendingTaskTotal = pending?.total ?? 0
-            instanceVersion = version?.pkgVersion
+            if let version {
+                instanceVersion = version.pkgVersion
+                versionFetchedAt = Date()
+            }
             instanceError = nil
         } catch {
             if key == activeKey { instanceError = error.localizedDescription }

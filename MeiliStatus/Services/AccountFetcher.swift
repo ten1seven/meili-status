@@ -19,6 +19,9 @@ enum AccountFetcher {
         var failures: [String] = []
     }
 
+    /// How long the user, teams and regions are kept before being fetched again; they rarely change.
+    static let profileLifetime: TimeInterval = 3600
+
     static func fetch(_ accountId: String, previous: AccountData?) async -> AccountData {
         var data = previous ?? AccountData()
         data.error = nil
@@ -39,7 +42,8 @@ enum AccountFetcher {
 
         let listing: Listing
         do {
-            listing = try await list(api)
+            let profileIsFresh = data.profileFetchedAt.map { Date().timeIntervalSince($0) < profileLifetime } ?? false
+            listing = try await list(api, includeProfile: !profileIsFresh)
         } catch {
             data.error = error.localizedDescription
             return data
@@ -48,6 +52,11 @@ enum AccountFetcher {
         if let user = listing.user { data.user = user }
         if let teams = listing.teams { data.teams = teams }
         if let regions = listing.regions, !regions.isEmpty { data.regions = regions }
+        // Only once all three arrive, so a failed one is retried on the next refresh.
+        if listing.user != nil, listing.teams != nil, listing.regions != nil { data.profileFetchedAt = Date() }
+        // A project in a team we haven't seen: look the teams up again next time rather than in an hour.
+        let knownTeams = Set(data.teams.map(\.id.value))
+        if data.projects.contains(where: { $0.teamId.map { !knownTeams.contains($0.value) } ?? false }) { data.profileFetchedAt = nil }
 
         let costs = await monthToDateCosts(api, projects: listing.projects)
         // Keep last refresh's figure for a project whose request failed this time.
@@ -59,11 +68,11 @@ enum AccountFetcher {
         return data
     }
 
-    /// Projects (required) plus user, teams and regions (best effort), fetched in parallel.
-    static func list(_ api: ManagementAPI) async throws -> Listing {
-        let me = Task { try? await api.me() }
-        let teams = Task { try? await api.teams() }
-        let regions = Task { try? await api.regions() }
+    /// Projects (required) plus, with `includeProfile`, user, teams and regions (best effort), fetched in parallel.
+    static func list(_ api: ManagementAPI, includeProfile: Bool) async throws -> Listing {
+        let me = Task { includeProfile ? try? await api.me() : nil }
+        let teams = Task { includeProfile ? try? await api.teams() : nil }
+        let regions = Task { includeProfile ? try? await api.regions() : nil }
         let projects: [CloudProject]
         do {
             projects = try await api.projects()
