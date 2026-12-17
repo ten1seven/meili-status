@@ -3,6 +3,24 @@
   <channel>
     <title>Meili Status Updates</title>
     <item>
+      <title>Version 1.0.3</title>
+      <sparkle:version>5</sparkle:version>
+      <sparkle:shortVersionString>1.0.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Thu, 17 Dec 2026 12:44:36 -0700</pubDate>
+      <description><![CDATA[
+        <ul>
+          <li><strong>Lighter on your network and disk.</strong> Each refresh makes fewer requests: details that rarely change, such as teams, regions and the Meilisearch version, are now checked hourly.</li>
+          <li><strong>No API responses left on disk.</strong> Meilisearch data is no longer cached to a file, and the cache from earlier versions is cleared.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/ten1seven/meili-status/releases/download/v1.0.3/MeiliStatus.zip"
+        sparkle:edSignature="0bG14/cMxCvCo/LhxQ+7O3cWfmvj5PXs6h1BJYXZnPF4tg5GuBmQImKSJXpwmYHgJYxE3gmDe5wVymjqZNRfBA=="
+        length="3323703"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 1.0.2</title>
       <sparkle:version>4</sparkle:version>
       <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
